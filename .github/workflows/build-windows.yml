@@ -1,0 +1,53 @@
+name: Build MyFinder Device Battery (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: '要构建的分支或标签（留空默认当前分支，例如 v1.4.3 或 main）'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+
+      - name: Build main application
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
+
+      - name: Build Python backend runtime
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Backend.ps1 -OutputDirectory .\engine\runtime
+
+      - name: Package portable folder
+        shell: pwsh
+        run: |
+          $dist = ".\dist\myfinder-device-battery-windows-x64"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+
+          # 复制运行所需的完整目录
+          $dirs = @("outputs", "engine", "lang", "plugins", "scripts")
+          foreach ($d in $dirs) {
+            if (Test-Path $d) {
+              Copy-Item -Path $d -Destination $dist -Recurse -Force
+            }
+          }
+
+          # 复制根目录启动与安装脚本
+          Get-ChildItem -Path . -Filter "*.bat" | Copy-Item -Destination $dist -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myfinder-device-battery-windows-x64
+          path: dist/myfinder-device-battery-windows-x64
+          retention-days: 7
