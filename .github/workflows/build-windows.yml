@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: '要构建的分支或标签（留空默认拉取上游 main，可填 v1.4.3 等）'
+        description: '指定分支或标签（留空则自动获取上游最新正式版 Release）'
         required: false
         default: ''
 
@@ -13,11 +13,31 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      - name: Resolve latest stable release
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ref = "${{ github.event.inputs.ref }}".Trim()
+          if (-not $ref) {
+            $headers = @{
+              Authorization = "Bearer $env:GH_TOKEN"
+              "User-Agent"  = "GitHub-Actions"
+            }
+            $release = Invoke-RestMethod -Uri "https://api.github.com/repos/wushuai0802/myfinder-device-battery/releases/latest" -Headers $headers
+            $ref = $release.tag_name
+            Write-Host "自动获取到最新正式版: $ref"
+          } else {
+            Write-Host "使用手动指定版本: $ref"
+          }
+          "ref=$ref" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Checkout upstream repository
         uses: actions/checkout@v4
         with:
           repository: wushuai0802/myfinder-device-battery
-          ref: ${{ github.event.inputs.ref || 'main' }}
+          ref: ${{ steps.version.outputs.ref }}
 
       - name: Build main application
         shell: pwsh
@@ -49,6 +69,6 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: myfinder-device-battery-windows-x64
+          name: myfinder-device-battery-${{ steps.version.outputs.ref }}-windows-x64
           path: dist/myfinder-device-battery-windows-x64
           retention-days: 7
