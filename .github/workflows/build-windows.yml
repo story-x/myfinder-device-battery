@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: '要构建的分支或标签（留空默认当前分支，例如 v1.4.3 或 main）'
+        description: '要构建的分支或标签（留空默认拉取上游 main，可填 v1.4.3 等）'
         required: false
         default: ''
 
@@ -13,10 +13,11 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout upstream repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.ref || github.ref }}
+          repository: wushuai0802/myfinder-device-battery
+          ref: ${{ github.event.inputs.ref || 'main' }}
 
       - name: Build main application
         shell: pwsh
