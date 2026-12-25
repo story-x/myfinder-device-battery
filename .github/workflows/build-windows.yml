@@ -54,6 +54,13 @@ jobs:
         with:
           name: myfinder-device-battery-${{ steps.target.outputs.ref }}
           path: |
-            outputs/**
+            engine
+            lang
+            outputs
             !outputs/tests/**
+            plugins
+            scripts
+            启动.bat
+            一键安装自启.bat
+            一键卸载自启.bat
           if-no-files-found: error
